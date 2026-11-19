@@ -4,7 +4,7 @@
 
 **Read, annotate and convert documents in your browser. Nothing leaves your device.**
 
-### → [markdown-notes-psi.vercel.app](https://markdown-notes-psi.vercel.app)
+### → [markdown.suprasuta.in](https://markdown.suprasuta.in)
 
 The browser version of Suprasūtā Markdown Notes, also available
 [for Windows on the Microsoft Store](https://apps.microsoft.com/detail/9N1S7QP2WNLX)
@@ -44,7 +44,7 @@ with your own API key:
 
 Offline OCR really is offline: `scripts/tesseract-assets.mjs` stages the
 recognition engine and English model into the build, so nothing is fetched from
-a CDN at first use. Full policy: **[privacy.html](https://markdown-notes-psi.vercel.app/privacy.html)**.
+a CDN at first use. Full policy: **[privacy.html](https://markdown.suprasuta.in/privacy.html)**.
 
 **API keys** are encrypted with AES-GCM using a key the browser will not let
 JavaScript read, stored in IndexedDB. That stops keys being copied out of

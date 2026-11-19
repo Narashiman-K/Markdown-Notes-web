@@ -12,7 +12,7 @@ their way around without breaking an invariant they could not have guessed at.
 
 | | |
 |---|---|
-| Version | 1.2.0 (shown bottom right; live at markdown-notes-psi.vercel.app) |
+| Version | 1.2.0 (shown bottom right; live at markdown.suprasuta.in) |
 | Build | Vite 7 + React 18 + TypeScript |
 | Editor | CodeMirror 6 |
 | Renderer | markdown-it → DOMPurify |

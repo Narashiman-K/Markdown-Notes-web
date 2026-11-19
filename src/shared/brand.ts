@@ -26,7 +26,7 @@ export const REPO_URL = 'https://github.com/Narashiman-K/Markdown-Notes-web'
  * asset origin where `/privacy.html` would not resolve, and because Google Play
  * requires a publicly reachable URL for the same document.
  */
-export const PRIVACY_URL = 'https://markdown-notes-psi.vercel.app/privacy.html'
+export const PRIVACY_URL = 'https://markdown.suprasuta.in/privacy.html'
 
 /**
  * The Windows build in the Microsoft Store, live since 24 August 2026.
