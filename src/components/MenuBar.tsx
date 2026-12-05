@@ -86,6 +86,7 @@ const MENUS: Menu[] = [
       { separator: true, label: '' },
       { label: 'Outline panel', action: 'view:sidebar:outline', accelerator: 'Ctrl+Shift+O' },
       { label: 'Annotations panel', action: 'view:sidebar:comments', accelerator: 'Ctrl+Shift+C' },
+      { label: 'Show formatting tags (Edit mode)', action: 'view:formatTags' },
       { separator: true, label: '' },
       { label: 'Light theme', action: 'view:theme:light' },
       { label: 'Dark theme', action: 'view:theme:dark' },
