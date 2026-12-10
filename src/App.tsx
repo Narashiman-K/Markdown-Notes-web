@@ -34,6 +34,8 @@ import DiagramDialog from './components/DiagramDialog'
 import TocDialog, { rememberedTocLevels } from './components/TocDialog'
 import PageSetupDialog from './components/PageSetupDialog'
 import { studySheet } from './lib/studySheet'
+import AnnotationSearchDialog from './components/AnnotationSearchDialog'
+import { notesFiles, scanNotesWeb } from './platform/notesFolder'
 import { pageSetupOf, printPageCss, writePageSetup } from './lib/pageSetup'
 import PasteImageDialog, { forgetPasteChoice, rememberedPasteChoice, type PasteChoice } from './components/PasteImageDialog'
 import DocEditor, { type DocEditorHandle } from './components/DocEditor'
@@ -250,6 +252,8 @@ export default function App(): React.JSX.Element {
   // Insert → Table of contents: the depth popup (null when closed).
   // File → Page setup, and the page at the top of the window ("Page 3 of 12").
   const [pageSetupOpen, setPageSetupOpen] = useState(false)
+  // Annotate → Search highlights and notes in all documents.
+  const [noteSearch, setNoteSearch] = useState(false)
   const [pageInfo, setPageInfo] = useState<[number, number]>([0, 0])
   const [tocAsk, setTocAsk] = useState<{ bookList: boolean; existing: boolean; initial: number } | null>(null)
   // A pasted picture waiting for "keep it, or read its text?" (null when none).
@@ -1316,6 +1320,9 @@ export default function App(): React.JSX.Element {
           return
         case 'view:zoom:reset':
           setZoom(1)
+          return
+        case 'annotate:search':
+          setNoteSearch(true)
           return
         case 'annotate:studySheet': {
           // Every highlight and note, in reading order, as a new document.
@@ -2402,6 +2409,44 @@ export default function App(): React.JSX.Element {
             setPastedImage(null)
             void applyPastedImage(img, choice, langs)
           }}
+        />
+      )}
+
+      {noteSearch && (
+        <AnnotationSearchDialog
+          scan={(choose) => scanNotesWeb(choose)}
+          current={{ name: fileName || 'This document', path: '__open__', text: content }}
+            onOpen={async (hit) => {
+              setNoteSearch(false)
+              const openAt = (): void => {
+                window.setTimeout(() => {
+                  setMode('view')
+                  window.setTimeout(() => previewRef.current?.scrollToAnnotation(hit.id), 350)
+                }, 50)
+              }
+              if (hit.doc.path === '__open__') return openAt()
+              const handle = notesFiles.get(hit.doc.path)
+              if (!handle) return
+              if (!(await guardUnsaved())) return
+              const text = await (await handle.getFile()).text()
+              setOpenDoc({ id: null, name: hit.doc.name, content: text, canSaveInPlace: false, copyOfFile: true })
+              loadDocument(hit.doc.name, text)
+              openAt()
+            }}
+          onKeep={async (md) => {
+            setNoteSearch(false)
+            if (!(await guardUnsaved())) {
+              await platform.exportFile('Highlights and notes.md', md, 'text/markdown')
+              return
+            }
+            setOpenDoc(null)
+            loadDocument(null, md)
+            setFileName('Highlights and notes.md')
+            setDirty(true)
+            setMode('view')
+            flash('The search results are a new document. Save it to keep it.')
+          }}
+          onClose={() => setNoteSearch(false)}
         />
       )}
 

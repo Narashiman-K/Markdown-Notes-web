@@ -133,6 +133,7 @@ const MENUS: Menu[] = [
       { label: 'Add comment…', action: 'annot:comment' },
       { separator: true, label: '' },
       { label: 'Study sheet of my highlights and notes', action: 'annotate:studySheet' },
+      { label: 'Search highlights and notes in all documents…', action: 'annotate:search' },
       { separator: true, label: '' },
       { label: 'Bold emphasis', action: 'annot:bold', accelerator: 'Ctrl+Alt+B' },
       { label: 'Remove selected annotation', action: 'annot:remove' },
