@@ -132,6 +132,8 @@ const MENUS: Menu[] = [
       { label: 'Strikethrough', action: 'annot:strike' },
       { label: 'Add comment…', action: 'annot:comment' },
       { separator: true, label: '' },
+      { label: 'Study sheet of my highlights and notes', action: 'annotate:studySheet' },
+      { separator: true, label: '' },
       { label: 'Bold emphasis', action: 'annot:bold', accelerator: 'Ctrl+Alt+B' },
       { label: 'Remove selected annotation', action: 'annot:remove' },
       { label: 'Remove all annotations…', action: 'annot:clearAll' }
