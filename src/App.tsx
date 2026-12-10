@@ -32,6 +32,7 @@ import { analyticsAvailable, analyticsNoticeDue, analyticsOn, commandName, setAn
 import VersionsDialog from './components/VersionsDialog'
 import DiagramDialog from './components/DiagramDialog'
 import TocDialog, { rememberedTocLevels } from './components/TocDialog'
+import ExportWordDialog from './components/ExportWordDialog'
 import PageSetupDialog from './components/PageSetupDialog'
 import { studySheet } from './lib/studySheet'
 import AnnotationSearchDialog from './components/AnnotationSearchDialog'
@@ -256,6 +257,7 @@ export default function App(): React.JSX.Element {
   const [noteSearch, setNoteSearch] = useState(false)
   const [pageInfo, setPageInfo] = useState<[number, number]>([0, 0])
   const [tocAsk, setTocAsk] = useState<{ bookList: boolean; existing: boolean; initial: number } | null>(null)
+  const [wordAsk, setWordAsk] = useState(false)
   // A pasted picture waiting for "keep it, or read its text?" (null when none).
   const [pastedImage, setPastedImage] = useState<{ bytes: Uint8Array; dataUrl: string; at: [number, number] | null } | null>(null)
   // The Doc Editor is on (it shows in place of the View page).
@@ -1133,6 +1135,9 @@ export default function App(): React.JSX.Element {
           return
         case 'file:versions':
           setShowVersions(true)
+          return
+        case 'file:export:docx':
+          setWordAsk(true)
           return
         case 'file:export:html': {
           const base = fileName.replace(/\.[^.]+$/, '')
@@ -2459,6 +2464,25 @@ export default function App(): React.JSX.Element {
             commitContent(writePageSetup(content, s), 'Page setup')
             setPageViewChoice(true)
             flash('Page setup saved in the document. Ctrl+Z to undo.')
+          }}
+        />
+      )}
+
+      {wordAsk && (
+        <ExportWordDialog
+          onCancel={() => setWordAsk(false)}
+          onExport={async ({ template, stylesXml }) => {
+            setWordAsk(false)
+            flash('Making the Word file…')
+            try {
+              const title = (extractHeadings(content)[0]?.text ?? fileName.replace(/\.[^.]+$/, '')).trim()
+              const { markdownToDocx } = await import('./lib/docxExport')
+              const blob = await markdownToDocx(content, { title, template, stylesXml })
+              await platform.exportFile(`${fileName.replace(/\.[^.]+$/, '')}.docx`, blob, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+              flash('Word file downloaded.')
+            } catch (err) {
+              flash(`Word export failed: ${(err as Error).message ?? err}`)
+            }
           }}
         />
       )}

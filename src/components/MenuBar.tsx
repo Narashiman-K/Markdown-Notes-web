@@ -39,6 +39,7 @@ const MENUS: Menu[] = [
       { separator: true, label: '' },
       { label: 'Export as HTML…', action: 'file:export:html' },
       { label: 'Export as PDF…', action: 'file:export:pdf' },
+        { label: 'Export as Word (.docx)…', action: 'file:export:docx' },
       { label: 'Export without annotations…', action: 'file:export:clean' },
       { label: 'Export annotations…', action: 'file:export:annotations' },
       { label: 'Export annotation summary…', action: 'file:export:annotationSummary' },
