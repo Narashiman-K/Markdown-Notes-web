@@ -48,6 +48,7 @@ const MENUS: Menu[] = [
       { label: 'Merge files…', action: 'file:merge' },
       { label: 'Compare documents…', action: 'file:compare' },
       { separator: true, label: '' },
+      { label: 'Page setup…', action: 'file:pageSetup' },
       { label: 'Print…', action: 'file:print', accelerator: 'Ctrl+P' }
     ]
   },
