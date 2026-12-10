@@ -41,7 +41,7 @@ import { undoScope } from './lib/undoScope'
 import { installEscapeClose } from './lib/escapeClose'
 import { markdownLink, normaliseUrl } from './lib/links'
 import AiToolsDialog, { type AiTool } from './components/AiToolsDialog'
-import { fetchPageWeb, pickProjectWeb } from './platform/projectFiles'
+import { fetchPageWeb, jinaKey, pickProjectWeb, setJinaKey } from './platform/projectFiles'
 import { snapshot, versionKey } from './lib/versions'
 import { installSignature, signatureComment } from './lib/signature'
 import { findQuoteRange, type AiMode } from './lib/aiPrompts'
@@ -2325,6 +2325,7 @@ export default function App(): React.JSX.Element {
           fetchPage={fetchPageWeb}
           pickProject={pickProjectWeb}
           anySite={false}
+          service={{ name: 'Jina Reader', key: jinaKey(), setKey: setJinaKey, keyUrl: 'https://jina.ai/reader/' }}
           onClose={() => setAiTool(null)}
           onReview={(text, label) => {
             setAiTool(null)

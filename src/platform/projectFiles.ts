@@ -12,7 +12,47 @@
 import { PROJECT_LIMITS, PROJECT_SKIP_DIRS, PROJECT_TEXT_FILES, type FetchPage, type ProjectFile } from '../lib/aiTools'
 
 /** Browsers block reading other websites (and the app's security policy does too): the Windows app does this. */
-export const fetchPageWeb: FetchPage = async () => ({ ok: false, error: 'Reading websites needs the Windows app.' })
+/**
+ * Reading other websites from the web app: a browser does not let one site
+ * read another, so pages are read through Jina Reader (r.jina.ai), which
+ * fetches the page and returns it. Only the page's address goes to Jina AI;
+ * nothing from your documents does. Free without a key at about 20 pages a
+ * minute; a free Jina key (kept on this device) raises that to about 500.
+ */
+export const JINA_KEY = 'mn.jinaKey'
+
+export function jinaKey(): string {
+  try {
+    return localStorage.getItem(JINA_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function setJinaKey(key: string): void {
+  try {
+    if (key.trim()) localStorage.setItem(JINA_KEY, key.trim())
+    else localStorage.removeItem(JINA_KEY)
+  } catch {
+    /* not kept */
+  }
+}
+
+export const fetchPageWeb: FetchPage = async (url) => {
+  const key = jinaKey()
+  const robots = /\/robots\.txt$/i.test(url)
+  try {
+    const res = await fetch(`https://r.jina.ai/${url}`, {
+      headers: { 'X-Return-Format': robots ? 'text' : 'html', ...(key ? { Authorization: `Bearer ${key}` } : {}) }
+    })
+    if (res.status === 429) return { ok: false, error: 'Jina Reader’s free limit was reached (about 20 pages a minute). Wait a minute and try again, or add a free Jina key for more.' }
+    if (res.status === 401 || res.status === 403) return { ok: false, error: 'Jina Reader did not accept the key. Check it, or leave the key box empty to use the free limit.' }
+    if (!res.ok) return { ok: false, error: `The page could not be read (Jina Reader answered ${res.status}).` }
+    return { ok: true, html: await res.text(), url, type: robots ? 'text/plain' : 'text/html' }
+  } catch (e) {
+    return { ok: false, error: `Jina Reader could not be reached: ${(e as Error).message}` }
+  }
+}
 
 type DirHandle = { name: string; kind: 'directory'; values: () => AsyncIterable<DirHandle | FileHandle> }
 type FileHandle = { name: string; kind: 'file'; getFile: () => Promise<File> }

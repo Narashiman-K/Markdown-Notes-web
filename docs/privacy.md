@@ -132,6 +132,16 @@ any audio is uploaded.
 AssemblyAI's handling of that data is governed by
 [their privacy policy](https://www.assemblyai.com/legal/privacy-policy).
 
+### Website to documentation (web version only)
+
+A browser cannot read other websites itself, so in the web version AI →
+Website to documentation reads each page through Jina Reader (r.jina.ai, run
+by Jina AI), which fetches the page and returns it. Only the addresses of the
+pages being read are sent, never anything from your documents. An optional
+Jina key is kept in your browser on this device and sent only to Jina AI. The
+Windows app reads pages itself and does not use Jina Reader. Jina AI's handling
+of those requests is governed by [their privacy policy](https://jina.ai/legal).
+
 ---
 
 ## Children
