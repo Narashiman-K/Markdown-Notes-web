@@ -128,6 +128,102 @@ export async function rememberedAudiobook(docKey: string, ask = false): Promise<
   }
 }
 
+/* ------------------------------------------------------------ a folder of audiobooks */
+
+type DirHandle = {
+  name: string
+  kind: 'directory'
+  values: () => AsyncIterable<DirHandle | (FileHandle & { kind: 'file' })>
+  queryPermission?: (o: { mode: 'read' }) => Promise<PermissionState>
+  requestPermission?: (o: { mode: 'read' }) => Promise<PermissionState>
+}
+const FOLDER = '__audiobook-folder__'
+
+/**
+ * Chooses the folder the reader keeps audiobooks in (Chrome and Edge). It is
+ * remembered, so from then on a document's audiobook is found there by name,
+ * as the Windows app finds the one beside the file: "My Book.md" plays
+ * "My Book.m4b" (and uses "My Book.b2a.json" from Book2Audio when it is there).
+ * Returns the folder's name, or null.
+ */
+export async function chooseAudiobookFolder(): Promise<string | null> {
+  const picker = (window as unknown as { showDirectoryPicker?: (o?: unknown) => Promise<DirHandle> }).showDirectoryPicker
+  if (!picker) throw new Error('This browser cannot open a folder. Use Chrome or Edge, or link the audiobook file itself.')
+  let dir: DirHandle
+  try {
+    dir = await picker({ id: 'audiobooks', mode: 'read' })
+  } catch {
+    return null
+  }
+  await put(FOLDER, dir)
+  return dir.name
+}
+
+/** The remembered audiobook folder's name, if one was chosen. */
+export async function audiobookFolderName(): Promise<string | null> {
+  try {
+    return (await get<DirHandle>(FOLDER))?.name ?? null
+  } catch {
+    return null
+  }
+}
+
+/** "My Book - converted.md" and "my_book.m4b" match: case, spaces, dashes and underscores aside. */
+const stemKey = (name: string): string =>
+  name
+    .replace(/\.(b2a\.json|[^.]+)$/i, '')
+    .toLowerCase()
+    .replace(/[\s_\-–—.]+/g, ' ')
+    .trim()
+
+/**
+ * The audiobook for a document in the remembered folder (and the folders inside
+ * it, one level down). `ask` (only from a click) lets the browser ask for
+ * permission again; without it, a folder that needs permission finds nothing.
+ */
+export async function audiobookInFolder(docName: string, docKey: string, ask = false): Promise<WebAudiobook | null> {
+  let dir: DirHandle | undefined
+  try {
+    dir = await get<DirHandle>(FOLDER)
+  } catch {
+    return null
+  }
+  if (!dir) return null
+  try {
+    if (dir.queryPermission && (await dir.queryPermission({ mode: 'read' })) !== 'granted') {
+      if (!ask || !dir.requestPermission || (await dir.requestPermission({ mode: 'read' })) !== 'granted') return null
+    }
+  } catch {
+    return null
+  }
+  const want = stemKey(docName)
+  if (!want) return null
+  const search = async (d: DirHandle, depth: number): Promise<{ audio: FileHandle; json: FileHandle | null } | null> => {
+    let audio: FileHandle | null = null
+    let json: FileHandle | null = null
+    const subdirs: DirHandle[] = []
+    for await (const e of d.values()) {
+      if (e.kind === 'directory') subdirs.push(e)
+      else if (isAudio(e.name) && stemKey(e.name) === want) audio = e
+      else if (/\.b2a\.json$/i.test(e.name) && stemKey(e.name) === want) json = e
+    }
+    if (audio) return { audio, json }
+    if (depth > 0) for (const s of subdirs) {
+      const hit = await search(s, depth - 1)
+      if (hit) return hit
+    }
+    return null
+  }
+  try {
+    const hit = await search(dir, 1)
+    if (!hit) return null
+    const book = await fromFiles(await hit.audio.getFile(), hit.json ? await hit.json.getFile() : null, docKey)
+    return { ...book, linked: false }
+  } catch {
+    return null
+  }
+}
+
 export async function forgetAudiobook(docKey: string): Promise<void> {
   try {
     await put(docKey, undefined)

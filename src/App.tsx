@@ -58,7 +58,7 @@ import {
 } from './lib/history'
 import { extractHeadings, documentStats, renderMarkdown, standaloneHtml } from './lib/markdown'
 import { readPageSize, hasScans, removeScans } from './lib/pages'
-import { pickAudiobook, rememberedAudiobook, forgetAudiobook, type WebAudiobook } from './platform/audiobooks'
+import { pickAudiobook, rememberedAudiobook, forgetAudiobook, chooseAudiobookFolder, audiobookFolderName, audiobookInFolder, type WebAudiobook } from './platform/audiobooks'
 import { placeToc, refreshToc, hasToc, hasOldPageHeadings, upgradeOldPages, tocLevels, hasBookContents } from './lib/toc'
 import {
   applyAnnotation,
@@ -282,6 +282,11 @@ export default function App(): React.JSX.Element {
   const [mindOpen, setMindOpen] = useState(false)
   // The reader's own audiobook for this document (linked with the file picker).
   const [audiobook, setAudiobook] = useState<WebAudiobook | null>(null)
+  // The folder audiobooks are found in by name (chosen once, remembered).
+  const [audioFolder, setAudioFolder] = useState<string | null>(null)
+  useEffect(() => {
+    void audiobookFolderName().then(setAudioFolder)
+  }, [])
   // The chapter map open in it (null: the book overview), and whether the
   // reader left it to look at the document (then a button leads back).
   const [mindFocus, setMindFocus] = useState<string | null>(null)
@@ -637,7 +642,10 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     setAudiobook(null)
     let live = true
-    void rememberedAudiobook(audioKey).then((b) => live && setAudiobook(b))
+    // A book linked to this document; otherwise one with the same name in the audiobook folder.
+    void rememberedAudiobook(audioKey)
+      .then(async (b) => b ?? (await audiobookInFolder(fileName, audioKey)))
+      .then((b) => live && setAudiobook(b))
     return () => {
       live = false
     }
@@ -2240,6 +2248,20 @@ export default function App(): React.JSX.Element {
             if (b) {
               setAudiobook(b)
               if (!again) flash(`Linked ${b.name}${b.sidecar ? '' : ' (pick its .b2a.json timing file too, for highlighting)'}.`)
+            }
+          }}
+          audiobookFolder={audioFolder}
+          onChooseAudiobookFolder={async () => {
+            try {
+              const name = await chooseAudiobookFolder()
+              if (!name) return
+              setAudioFolder(name)
+              const b = await audiobookInFolder(fileName, audioKey, true)
+              if (b) setAudiobook(b)
+              const stem = fileName.replace(/\.[^.]+$/, '')
+              flash(b ? `Audiobook folder set: found “${b.name}” for this document.` : `Audiobook folder set (${name}). Nothing named like this document there yet: name the book “${stem}.m4b”.`)
+            } catch (e) {
+              flash((e as Error).message)
             }
           }}
           onUnlinkAudiobook={async () => {
