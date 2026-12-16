@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
 import { tagDecorations } from '../src/lib/formatTags'
 
@@ -27,5 +27,14 @@ describe('formatting tags folded in the editor', () => {
   })
   it('leaves other HTML alone, and unsafe styles are not applied', () => {
     expect(kinds('<span class="x">a</span> <span style="position:fixed">b</span>')).toEqual([])
+  })
+})
+
+describe('the app’s own notes folded in the editor', () => {
+  it('shows page setup, page breaks and contents markers as small labels', () => {
+    const text = '# T\n\n<!-- suprasuta:page-setup paper="A5" w="420" h="595" -->\n\n<!-- toc levels="2" -->\n- [A](#a)\n<!-- /toc -->\n\n<!-- suprasuta:page-break page="3" -->\n\n<!-- an ordinary comment -->'
+    const k = kinds(text)
+    expect(k.filter((x) => x.startsWith('widget:')).length).toBe(4)
+    expect(k.some((x) => x.includes('an ordinary comment'))).toBe(false)
   })
 })
